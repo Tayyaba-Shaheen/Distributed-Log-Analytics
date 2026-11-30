@@ -33,4 +33,5 @@ The initial version runs on one Windows laptop using multiple worker processes.
 The architecture will later support workers running on separate computers connected through the same local network.
 
 ## Project Status
-Stage 1: Environment setup and project structure.
+Stage 2: Kafka broker, topics, and connectivity test.
+

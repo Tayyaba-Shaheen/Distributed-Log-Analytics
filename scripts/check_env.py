@@ -22,7 +22,7 @@ def main():
         print("[WARNING] Virtual environment is not active")
 
     # Required libraries
-    for package in ["dotenv", "psutil"]:
+    for package in ("dotenv", "psutil", "pytest", "confluent_kafka"):
         try:
             __import__(package)
             print(f"[OK] {package} installed")
