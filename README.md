@@ -64,7 +64,7 @@ The goal is to demonstrate distributed event processing across separate machines
 
 \[ ] Stage 5B: Multi-machine worker deployment
 
-\[ ] Stage 6: PostgreSQL integration and aggregation
+\[x] Stage 6: Aggregator, live statistics, and JSONL sink
 
 \[ ] Stage 7: Real-time analytics dashboard
 
