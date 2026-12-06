@@ -396,7 +396,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.sink == "none":
         sink: Sink = NullSink()
     elif args.sink == "postgres":
-        sink = PostgresSink()
+        try:
+            sink = PostgresSink()
+        except Exception as exc:
+            log.error(
+                "Cannot start the PostgreSQL sink: %s. "
+                "Check PostgreSQL with: docker compose ps",
+                exc,
+            )
+            consumer.close()
+            return 1
     else:
         sink = JsonlSink(args.output)
 
