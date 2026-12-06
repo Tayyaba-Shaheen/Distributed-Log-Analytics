@@ -18,7 +18,7 @@ from typing import Any
 
 from confluent_kafka import Consumer, KafkaException, TopicPartition
 
-from aggregator.sinks import JsonlSink, NullSink, Sink, SinkError
+from aggregator.sinks import JsonlSink, NullSink, PostgresSink, Sink, SinkError
 from aggregator.stats import StatsCollector
 from common.config import load_kafka_settings
 from common.logging_setup import setup_logging
@@ -326,7 +326,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     parser.add_argument(
         "--sink",
-        choices=("jsonl", "none"),
+        choices=("jsonl", "none", "postgres"),
         default="jsonl",
     )
     parser.add_argument(
@@ -393,11 +393,12 @@ def main(argv: list[str] | None = None) -> int:
         consumer.close()
         return 1
 
-    sink: Sink = (
-        NullSink()
-        if args.sink == "none"
-        else JsonlSink(args.output)
-    )
+    if args.sink == "none":
+        sink: Sink = NullSink()
+    elif args.sink == "postgres":
+        sink = PostgresSink()
+    else:
+        sink = JsonlSink(args.output)
 
     aggregator = Aggregator(
         consumer,

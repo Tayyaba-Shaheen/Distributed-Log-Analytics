@@ -1,10 +1,11 @@
-
 """Storage destinations for the aggregator."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 from typing import Protocol
+
+from aggregator.database_writer import DatabaseWriter
 
 
 class SinkError(Exception):
@@ -49,3 +50,21 @@ class JsonlSink:
 
     def close(self) -> None:
         pass
+
+
+class PostgresSink:
+    """Stores processed events in PostgreSQL."""
+
+    def __init__(self, writer: DatabaseWriter | None = None):
+        self.writer = writer or DatabaseWriter()
+
+    def write(self, events: list[dict]) -> None:
+        try:
+            self.writer.write_events(events)
+        except Exception as exc:
+            raise SinkError(
+                f"PostgreSQL sink write failed: {exc}"
+            ) from exc
+
+    def close(self) -> None:
+        self.writer.close()

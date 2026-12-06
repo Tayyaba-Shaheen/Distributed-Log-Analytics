@@ -2,3 +2,4 @@
 psutil>=5.9
 confluent-kafka>=2.6,<3
 pytest>=8.0
+psycopg[binary,pool]>=3.2,<4
