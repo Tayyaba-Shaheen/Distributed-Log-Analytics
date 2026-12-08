@@ -162,25 +162,31 @@ The objective is to demonstrate distributed event processing across separate phy
 
 | `worker-heartbeats` | 1 | Worker heartbeat messages |
 
+
 ## Project Status
 
-- \[x] Stage 1: Environment and project setup
+- [x] Stage 1: Environment and project setup
 
-- \[x] Stage 2: Kafka broker, topics, and connectivity tests
+- [x] Stage 2: Kafka broker, topics, and connectivity tests
 
-- \[x] Stage 3: Event schema and real-time event producer
+- [x] Stage 3: Event schema and real-time event producer
 
-- \[x] Stage 4: Processing workers, event validation, and failure handling
+- [x] Stage 4: Processing workers, event validation, and failure handling
 
-- \[x] Stage 5A: Multiple local workers and Kafka partition assignment
+- [x] Stage 5A: Multiple local workers and Kafka partition assignment
 
-- \[x] Stage 5B: Multi-machine worker deployment
+- [x] Stage 5B: Multi-machine worker deployment
 
-- \[x] Stage 6: Aggregator, live statistics, and JSONL sink
+- [x] Stage 6: Aggregator, live statistics, and JSONL sink
 
-- \[ ] Stage 7: Real-time analytics dashboard
+- [x] Stage 7A: PostgreSQL storage and database integration
 
-- \[ ] Stage 8: Performance evaluation and documentation
+- [x] Stage 7B: Worker heartbeat monitoring and health tracking
+
+- [ ] Stage 8: Real-time analytics dashboard and monitoring interface
+
+- [ ] Stage 9: Performance evaluation, experiments, and final documentation
+
 
 ---
 
@@ -294,30 +300,81 @@ lag per partition: 0:0  1:0  2:0  3:0
 
 ---
 
+## Stage 7A: PostgreSQL Persistent Storage
+
+Integrated PostgreSQL as a persistent storage backend for processed events and analytics data.
+
+### Implementation
+
+- Added PostgreSQL 17 as a Docker Compose service.
+- Created database tables for processed events, worker statistics, and experiment results.
+- Implemented a PostgreSQL sink using Psycopg connection pooling.
+- Added batched database writes to improve storage efficiency.
+- Implemented duplicate-event protection using event IDs and conflict handling.
+- Added database error handling and retry support for transient failures.
+- Preserved the existing JSONL and null sink options.
+
+### Verification
+
+- Verified PostgreSQL connectivity and database initialization.
+- Tested successful event storage.
+- Tested duplicate-event protection, including repeated events within a batch.
+- Tested database error handling and sink reliability.
+
+## Stage 7B: Worker Heartbeat Monitoring
+
+Implemented worker health monitoring using Kafka heartbeats and PostgreSQL persistence.
+
+### Architecture
+
+1. Each processing worker publishes a heartbeat to the `worker-heartbeats` Kafka topic every five seconds.
+2. Heartbeats contain worker identity, host information, process ID, assigned partitions, processing statistics, CPU usage, and memory usage.
+3. An independent heartbeat collector consumes these messages.
+4. The collector stores heartbeat history in PostgreSQL's `worker_stats` table.
+5. Worker health is classified using heartbeat status and age.
+
+### Worker Health States
+
+| Status | Condition |
+|---|---|
+| Online | Recent heartbeat received within 15 seconds |
+| Offline | Heartbeat missing or older than 15 seconds |
+| Stopped | Worker publishes a graceful shutdown heartbeat |
+
+### Reliability and Monitoring
+
+- Added CPU and process memory monitoring using `psutil`.
+- Tracked assigned Kafka partitions and processing statistics.
+- Added validation for malformed heartbeat messages and invalid numeric values.
+- Kept heartbeat collection independent of the main event-processing pipeline.
+- Added automatic cleanup of heartbeat history older than 24 hours.
+- Used Kafka auto-commit for heartbeat telemetry, keeping it separate from the main event pipeline's commit-after-write reliability mechanism.
+
+### Verification
+
+- Added automated tests for heartbeat generation, parsing, validation, storage, and worker status classification.
+- Verified live heartbeat delivery through Kafka.
+- Confirmed heartbeat records were stored in PostgreSQL.
+- Verified CPU, memory, and partition information in stored records.
+- Confirmed graceful worker shutdown updates its status to `stopped`.
+- Full project test suite: 120 passed.
+
+
 ## Current Limitations
 
-- The system currently uses a single Kafka broker.
-
-- PostgreSQL integration has not yet been implemented.
-
+- The system currently uses a single Kafka broker and does not provide broker high availability.
 - The real-time analytics dashboard is pending.
-
-- Performance benchmarking across different machines is pending.
-
-- High availability and multi-broker fault tolerance are not implemented.
+- Controlled performance benchmarking across different machines is pending.
+- Multi-broker fault tolerance and automatic broker recovery are not implemented.
 
 ## Future Work
 
-- Integrate PostgreSQL for persistent analytics storage.
-
-- Develop a real-time Streamlit analytics dashboard.
-
-- Conduct controlled performance experiments.
-
-- Evaluate throughput, processing latency, and scalability.
-
-- Document deployment and operational procedures.
+- Develop a real-time Streamlit analytics dashboard for monitoring events, worker health, and processing statistics.
+- Conduct controlled performance experiments under different workloads.
+- Evaluate system throughput, processing latency, resource utilization, and scalability.
+- Document deployment, configuration, and operational procedures.
+- Explore multi-broker Kafka deployment and fault-tolerance mechanisms.
 
 ## Project Objective
 
-The primary objective is to design and implement a distributed real-time event processing system that demonstrates Kafka-based message streaming, partition-based parallelism, consumer-group coordination, multi-machine worker deployment, event processing, and real-time aggregation.
+The primary objective is to design and implement a distributed real-time event processing system using Apache Kafka. The system demonstrates message streaming, partition-based parallelism, consumer-group coordination, multi-machine worker deployment, event validation, failure handling, persistent PostgreSQL storage, worker health monitoring, and real-time aggregation.
