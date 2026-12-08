@@ -14,9 +14,14 @@ from dataclasses import dataclass
 from confluent_kafka import Consumer, KafkaException, Producer, TopicPartition
 
 from common.config import KafkaSettings, get_worker_id, load_kafka_settings
-from common.events import EventValidationError, serialize_event
+from common.events import (
+    EventValidationError,
+    serialize_event,
+    utc_now_iso,
+)
 from common.logging_setup import setup_logging
 from common.shutdown import install_signal_handlers
+from worker.heartbeat import ResourceSampler, build_heartbeat
 from worker.processing import build_failure, process_message
 
 log = logging.getLogger("log_worker")
@@ -103,6 +108,7 @@ class LogWorker:
         idle_exit: float | None = None,
         retry_initial_delay: float = 1.0,
         retry_max_delay: float = 15.0,
+        heartbeat_interval: float = 5.0,
     ):
         self.settings = settings
         self.worker_id = worker_id
@@ -117,6 +123,11 @@ class LogWorker:
         self.stop = threading.Event()
         self.stats = WorkerStats()
         self._started = time.monotonic()
+        self._heartbeat_interval = heartbeat_interval
+        self._partitions: list[int] = []
+        self._started_at = utc_now_iso()
+        self._resource_sampler = ResourceSampler()
+        self._next_heartbeat = time.monotonic() + heartbeat_interval
 
     def run(self) -> int:
         self.consumer.subscribe(
@@ -177,6 +188,12 @@ class LogWorker:
                 if now >= next_report:
                     self._log_progress()
                     next_report = now + REPORT_INTERVAL_S
+                if (
+                    self._heartbeat_interval > 0
+                    and now >= self._next_heartbeat
+                ):
+                    self._send_heartbeat("running")
+                    self._next_heartbeat = now + self._heartbeat_interval
 
         finally:
             self._shutdown()
@@ -360,23 +377,63 @@ class LogWorker:
                 exc,
             )
 
+
+    def _send_heartbeat(self, status: str) -> None:
+        """Publish worker health telemetry without affecting event processing."""
+
+        topic = getattr(self.settings, "heartbeat_topic", None)
+
+        if not topic:
+            return
+
+        try:
+            heartbeat = build_heartbeat(
+                worker_id=self.worker_id,
+                status=status,
+                partitions=sorted(self._partitions),
+                stats=self.stats,
+                started_at=self._started_at,
+                resources=self._resource_sampler.sample(),
+            )
+
+            self.producer.produce(
+                topic,
+                key=self.worker_id.encode("utf-8"),
+                value=serialize_event(heartbeat),
+                on_delivery=lambda err, _msg: (
+                    log.warning("Heartbeat delivery failed: %s", err)
+                    if err is not None else None
+                ),
+            )
+            self.producer.poll(0)
+
+        except Exception:
+            log.exception("Could not publish %s heartbeat", status)
+
+
     def _on_assign(self, consumer, partitions) -> None:
+        self._partitions = sorted(p.partition for p in partitions)
+
         log.info(
             "Assigned partitions: %s",
-            sorted(p.partition for p in partitions),
+            self._partitions,
         )
 
     def _on_revoke(self, consumer, partitions) -> None:
-        log.info(
-            "Partitions revoked: %s",
-            sorted(p.partition for p in partitions),
-        )
+        revoked = {p.partition for p in partitions}
+        self._partitions = [
+            p for p in self._partitions if p not in revoked
+        ]
+
+        log.info("Partitions revoked: %s", sorted(revoked))
 
     def _on_lost(self, consumer, partitions) -> None:
-        log.warning(
-            "Partitions lost: %s",
-            sorted(p.partition for p in partitions),
-        )
+        lost = {p.partition for p in partitions}
+        self._partitions = [
+            p for p in self._partitions if p not in lost
+        ]
+
+        log.warning("Partitions lost: %s", sorted(lost))
 
     def _log_progress(self) -> None:
         elapsed = max(time.monotonic() - self._started, 1e-9)
@@ -396,6 +453,7 @@ class LogWorker:
 
     def _shutdown(self) -> None:
         log.info("Shutting down...")
+        self._send_heartbeat("stopped")
 
         try:
             self.producer.flush(10)

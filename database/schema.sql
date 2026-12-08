@@ -41,6 +41,18 @@ CREATE INDEX IF NOT EXISTS idx_worker_stats_worker_time
     ON worker_stats (worker_id, recorded_at DESC);
 
 
+-- Additional fields for worker heartbeat monitoring.
+ALTER TABLE worker_stats
+    ADD COLUMN IF NOT EXISTS host TEXT,
+    ADD COLUMN IF NOT EXISTS pid INTEGER,
+    ADD COLUMN IF NOT EXISTS status TEXT,
+    ADD COLUMN IF NOT EXISTS partitions INTEGER[],
+    ADD COLUMN IF NOT EXISTS error_count BIGINT NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS cpu_percent DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS rss_mb DOUBLE PRECISION,
+    ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ;
+
+
 CREATE TABLE IF NOT EXISTS experiment_results (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     experiment_name TEXT NOT NULL,

@@ -105,3 +105,56 @@ def test_parse_args_defaults():
 def test_parse_args_rejects_invalid_batch_size():
     with pytest.raises(SystemExit):
         parse_args(["--batch-size", "0"])
+
+
+
+def test_send_heartbeat_publishes_to_heartbeat_topic():
+    worker, _, producer = make_worker()
+    worker.settings.heartbeat_topic = "worker-heartbeats"
+    worker._partitions = [0, 2]
+
+    worker._send_heartbeat("running")
+
+    producer.produce.assert_called_once()
+    args, kwargs = producer.produce.call_args
+
+    assert args[0] == "worker-heartbeats"
+    assert kwargs["key"] == b"worker-test"
+
+    heartbeat = json.loads(kwargs["value"])
+    assert heartbeat["worker_id"] == "worker-test"
+    assert heartbeat["status"] == "running"
+    assert heartbeat["partitions"] == [0, 2]
+
+    producer.poll.assert_called_once_with(0)
+
+
+def test_send_heartbeat_is_skipped_when_topic_is_not_configured():
+    worker, _, producer = make_worker()
+
+    worker._send_heartbeat("running")
+
+    producer.produce.assert_not_called()
+
+
+def test_partition_assignment_tracks_assigned_partitions():
+    worker, consumer, _ = make_worker()
+
+    worker._on_assign(
+        consumer,
+        [MagicMock(partition=0), MagicMock(partition=2)],
+    )
+
+    assert worker._partitions == [0, 2]
+
+
+def test_partition_revocation_removes_revoked_partitions():
+    worker, consumer, _ = make_worker()
+    worker._partitions = [0, 1, 2]
+
+    worker._on_revoke(
+        consumer,
+        [MagicMock(partition=1)],
+    )
+
+    assert worker._partitions == [0, 2]
