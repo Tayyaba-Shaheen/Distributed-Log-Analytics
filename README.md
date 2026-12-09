@@ -359,6 +359,41 @@ Implemented worker health monitoring using Kafka heartbeats and PostgreSQL persi
 - Confirmed graceful worker shutdown updates its status to `stopped`.
 - Full project test suite: 120 passed.
 
+## Stage 8A: Local Process Controller
+
+Implemented a centralized command-line controller for managing local pipeline processes.
+
+### Implementation
+
+- Added process lifecycle management for Kafka workers, the event generator, the aggregator, and the heartbeat collector.
+- Implemented commands to start, stop, inspect, and scale local workers.
+- Added configurable worker count, batch size, and CPU workload parameters.
+- Implemented process tracking using PID, process creation time, and command-line verification.
+- Added process state monitoring, including running, exited, and finished states.
+- Stored process registry information and application logs under the runtime directory.
+- Added graceful process termination with a force-termination fallback.
+- Restricted process execution to predefined application commands rather than arbitrary shell commands.
+- Added safeguards and limits for managed workloads.
+
+### Verification
+
+- Added 15 automated controller tests.
+- Verified process startup and status reporting.
+- Successfully scaled workers from one to four and back to one.
+- Confirmed Kafka partition reassignment and stable consumer-group membership during scaling.
+- Verified unexpected worker termination detection.
+- Confirmed stale heartbeat detection and worker recovery.
+- Verified graceful shutdown of all managed processes.
+- Confirmed that no managed Python processes remained after shutdown.
+- Full project test suite: 135 passed.
+
+### Scope
+
+The controller manages processes on the local machine. Workers running on other machines are monitored through the heartbeat system; remote process control is not implemented.
+
+## Stage 8B: Real-Time Analytics Dashboard (Pending)
+
+Develop a Streamlit dashboard to visualize event-processing statistics, worker health, Kafka consumer lag, and system performance.
 
 ## Current Limitations
 
@@ -366,6 +401,7 @@ Implemented worker health monitoring using Kafka heartbeats and PostgreSQL persi
 - The real-time analytics dashboard is pending.
 - Controlled performance benchmarking across different machines is pending.
 - Multi-broker fault tolerance and automatic broker recovery are not implemented.
+
 
 ## Future Work
 
