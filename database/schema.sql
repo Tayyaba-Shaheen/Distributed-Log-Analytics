@@ -63,3 +63,4 @@ CREATE TABLE IF NOT EXISTS experiment_results (
 
 CREATE INDEX IF NOT EXISTS idx_experiment_results_name_time
     ON experiment_results (experiment_name, recorded_at DESC);
+CREATE INDEX IF NOT EXISTS idx_processed_events_ingested ON processed_events (ingested_at);

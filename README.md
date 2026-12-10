@@ -183,7 +183,9 @@ The objective is to demonstrate distributed event processing across separate phy
 
 - [x] Stage 7B: Worker heartbeat monitoring and health tracking
 
-- [ ] Stage 8: Real-time analytics dashboard and monitoring interface
+- [x] Stage 8A: Local process controller and lifecycle management
+
+- [x] Stage 8B: Real-time analytics dashboard and monitoring interface
 
 - [ ] Stage 9: Performance evaluation, experiments, and final documentation
 
@@ -391,21 +393,43 @@ Implemented a centralized command-line controller for managing local pipeline pr
 
 The controller manages processes on the local machine. Workers running on other machines are monitored through the heartbeat system; remote process control is not implemented.
 
-## Stage 8B: Real-Time Analytics Dashboard (Pending)
+## Stage 8B: Real-Time Analytics Dashboard
 
-Develop a Streamlit dashboard to visualize event-processing statistics, worker health, Kafka consumer lag, and system performance.
+Implemented a Streamlit-based monitoring dashboard for the distributed log analytics pipeline.
+
+### Implementation
+
+- Added a browser-based dashboard with configurable automatic refresh.
+- Integrated Kafka monitoring, including broker connectivity, topic offsets, and consumer-group lag.
+- Integrated PostgreSQL monitoring for stored event counts and processing statistics.
+- Added system overview metrics for generated, processed, and failed events.
+- Added event throughput and event-type distribution visualizations.
+- Added worker monitoring using heartbeat records, including worker status, host, partitions, processing statistics, CPU, and memory.
+- Added local machine CPU and memory monitoring.
+- Implemented isolated error reporting for Kafka, PostgreSQL, and system monitoring.
+- Added read-only database connections for dashboard monitoring.
+- Added a database index to support recent-event queries.
+
+### Verification
+
+- Added 16 automated dashboard data-layer tests.
+- Confirmed successful dashboard startup and rendering.
+- Verified Kafka and PostgreSQL connectivity through the dashboard.
+- Confirmed worker heartbeat information appears in the dashboard.
+- Verified zero consumer-group lag during the live test.
+- Ran a 100-event producer test with 7 invalid events.
+- Confirmed 93 valid events were processed and persisted in PostgreSQL.
+- Full project test suite: 151 passed.
 
 ## Current Limitations
 
 - The system currently uses a single Kafka broker and does not provide broker high availability.
-- The real-time analytics dashboard is pending.
 - Controlled performance benchmarking across different machines is pending.
 - Multi-broker fault tolerance and automatic broker recovery are not implemented.
 
 
 ## Future Work
 
-- Develop a real-time Streamlit analytics dashboard for monitoring events, worker health, and processing statistics.
 - Conduct controlled performance experiments under different workloads.
 - Evaluate system throughput, processing latency, resource utilization, and scalability.
 - Document deployment, configuration, and operational procedures.
