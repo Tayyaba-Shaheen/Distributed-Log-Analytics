@@ -293,8 +293,17 @@ class Controller:
             while time.monotonic() < deadline and process.poll() is None:
                 time.sleep(0.1)
             if process.poll() is not None:
-                return _fail(f"{name} exited immediately with code {process.returncode}",
-                             log=self.tail_log(name))
+                if kind == "generator" and process.returncode == 0:
+                    return ActionResult(
+                        True,
+                        f"{name} completed successfully",
+                        {"returncode": 0, "log": self.tail_log(name)},
+                    )
+
+                return _fail(
+                    f"{name} exited immediately with code {process.returncode}",
+                    log=self.tail_log(name),
+                )
 
             try:
                 launcher = psutil.Process(process.pid)

@@ -4,3 +4,4 @@ confluent-kafka>=2.6,<3
 pytest>=8.0
 psycopg[binary,pool]>=3.2,<4
 streamlit>=1.40,<2
+matplotlib>=3.8,<4
