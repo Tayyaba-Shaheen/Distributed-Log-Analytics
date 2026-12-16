@@ -27,18 +27,23 @@ from management.controller import Controller
 from performance.analysis import build_schedule, scaling_table, format_scaling_table, write_summary_csv
 from performance.probe import ResourceProbe
 from performance.plots import make_graphs
-from performance.report import calculate_metrics, build_report, export_csv
+from performance.report import (
+    calculate_metrics,
+    calculate_processing_window_throughput,
+    build_report,
+    export_csv,
+)
 
 
 log = logging.getLogger("performance.benchmark")
 
-EXPERIMENT_NAME = "kafka_worker_process_scaling"
+EXPERIMENT_NAME = "kafka_worker_process_scaling_v2"
 DEFAULT_WORKERS = [1, 2, 3, 4]
 DEFAULT_EVENTS = 10_000
 DEFAULT_RUNS = 3
 DEFAULT_WARMUP_EVENTS = 500
 DEFAULT_BATCH_SIZE = 100
-DEFAULT_CPU_WORK = 0
+DEFAULT_CPU_WORK = 2000
 DEFAULT_INVALID_RATIO = 0.05
 DEFAULT_OUTPUT_DIR = Path("runtime/benchmarks")
 
@@ -652,6 +657,12 @@ def run_one_benchmark(
     metrics.update(database_metrics)
     metrics["failed_events"] = failed_count
     metrics["wall_clock_seconds"] = wall_elapsed
+    metrics["processing_window_throughput_events_per_second"] = (
+        calculate_processing_window_throughput(
+            database_metrics["processed_events"],
+            database_metrics["processing_span_seconds"],
+        )
+    )
     metrics["producer"] = producer
     metrics["resources"] = probe.summary()
 

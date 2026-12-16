@@ -1,7 +1,10 @@
 ﻿import pytest
 
-from performance.report import build_report, calculate_metrics
-
+from performance.report import (
+    build_report,
+    calculate_metrics,
+    calculate_processing_window_throughput,
+)
 
 def test_calculate_metrics_uses_elapsed_wall_time():
     result = calculate_metrics(
@@ -48,3 +51,13 @@ def test_build_report_does_not_mutate_input():
     build_report(rows)
 
     assert rows == original
+
+
+def test_processing_window_throughput():
+    result = calculate_processing_window_throughput(900, 10)
+    assert result == 90.0
+
+
+def test_processing_window_throughput_handles_zero_duration():
+    result = calculate_processing_window_throughput(900, 0)
+    assert result == 0.0

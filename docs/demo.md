@@ -1,4 +1,4 @@
-# Distributed Log Analytics - 15-Minute Demonstration
+﻿# Distributed Log Analytics - 15-Minute Demonstration
 
 ## 1. Demonstration Objective
 
@@ -97,17 +97,11 @@ Explain how Kafka distributes partitions between active consumers.
 
 ## 6. Demonstrate Worker Scaling
 
-Increase the number of local workers to four using the dashboard's worker controls or the project's supported controller command.
+Explain that the four partitions of `application-logs` allow up to four active consumers in the same consumer group.
 
-Run:
+Adding consumers beyond this limit does not increase useful worker parallelism.
 
-```powershell
-python -m scripts.group_status
-```
-
-Explain that the four application partitions allow up to four active consumers in the same consumer group.
-
-An additional consumer beyond the available partitions cannot receive an active partition assignment.
+Actual throughput depends on workload and available system resources.
 
 ## 7. Demonstrate Multi-Machine Processing
 
@@ -131,15 +125,13 @@ Explain that the worker communicates with the main laptop's Kafka broker over Ta
 
 Start a suitable workload and identify a worker process using the project's process controller.
 
-Use the controller's status and logging commands to inspect the worker.
+Inspect worker status and logs before performing the test.
 
-For a controlled failure test, stop a selected worker process using the appropriate process ID and termination command.
+For a controlled failure test, terminate only the selected worker process.
 
-Observe the dashboard and Kafka consumer group.
+Observe the dashboard and Kafka consumer group to verify partition reassignment to surviving consumers.
 
-Explain how Kafka can reassign the failed worker's partitions to surviving consumers.
-
-Do not perform this test during the final presentation unless the other workers and services are healthy.
+Do not terminate Kafka, PostgreSQL, the process controller, or other essential services.
 
 ## 9. Verify Database Storage
 
@@ -177,18 +169,17 @@ Explain the role of locks, producer-consumer queues, and synchronization.
 
 ## 11. Present Performance Results
 
-Present the benchmark results and graphs from the verified benchmark output directory.
+Present benchmark results and graphs from the verified benchmark output directory.
 
 Discuss:
 
-- Throughput.
-- Processing time.
+- Throughput and processing time.
 - Worker scaling.
 - Speedup and parallel efficiency.
 - CPU and memory usage.
 - Hardware and workload limitations.
 
-Clearly distinguish preliminary results from repeated benchmark results.
+Use repeated benchmark runs for formal performance conclusions. Clearly label preliminary results and avoid presenting them as statistically established findings.
 
 ## 12. Limitations and Conclusion
 

@@ -21,6 +21,8 @@ def calculate_metrics(
 ) -> dict[str, Any]:
     """Calculate throughput, speedup, and parallel efficiency."""
 
+
+
     throughput = (
         processed_events / elapsed_seconds
         if elapsed_seconds > 0
@@ -52,6 +54,20 @@ def calculate_metrics(
         "avg_processing_time_ms": round(avg_processing_time_ms, 3),
         "avg_event_latency_ms": round(avg_event_latency_ms, 3),
     }
+
+
+def calculate_processing_window_throughput(
+    processed_events: int,
+    processing_span_seconds: float,
+) -> float:
+    """Calculate throughput during the actual processing window."""
+
+    if processing_span_seconds <= 0:
+        return 0.0
+
+    return round(processed_events / processing_span_seconds, 2)
+
+
 
 
 def build_report(
