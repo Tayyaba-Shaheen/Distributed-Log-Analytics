@@ -1,440 +1,269 @@
 ﻿# Distributed Real-Time Log Analytics System
 
-## Overview
+A Python-based distributed log analytics system built with Apache Kafka, PostgreSQL, and Streamlit. The project demonstrates real-time event processing, parallel worker execution, fault tolerance, database storage, performance monitoring, and multi-machine deployment.
 
-A Python-based distributed log analytics system that collects, processes, and analyzes application events in real time using Apache Kafka.
+## 1. Project Overview
 
-The project simulates an online shopping application and processes events such as:
+The system generates application events, sends them to Apache Kafka, and processes them through multiple independent consumer workers.
 
-- User login
+Processed events are collected by an aggregator and stored in PostgreSQL. A Streamlit dashboard provides visibility into system activity and analytics.
 
-- Product searches
+The project also includes performance benchmarking, fault-tolerance experiments, failed-event replay, and a separate multithreaded access-log analyzer.
 
-- User registration
-
-- Order creation
-
-- Successful and failed payments
-
-- Application errors
-
-## Architecture
-
-The system consists of the following components:
-
-- **Event Producer:** Generates realistic application events.
-
-- **Apache Kafka:** Receives and distributes events through topics and partitions.
-
-- **Processing Workers:** Consume, validate, enrich, and process events in parallel.
-
-- **Aggregator:** Collects processed events and maintains real-time statistics.
-
-- **Analytics Storage:** Stores processed events in JSONL format. PostgreSQL integration is planned.
-
-- **Streamlit Dashboard:** Planned interface for displaying real-time analytics and system statistics.
-
-## Technologies
-
-- Python 3.12
-
-- Apache Kafka 4.3.1
-
-- Docker Desktop
-
-- PostgreSQL (planned integration)
-
-- Streamlit (planned dashboard)
-
-- Tailscale (secure inter-machine connectivity)
-
-- Git and GitHub
-
-## System Architecture
-
-The processing pipeline follows this structure:
+## 2. System Architecture
 
 ```text
-
-Event Producer
-
-      |
-
-      v
-
-Apache Kafka
-
-(application-logs)
-
-      |
-
-      v
-
-Processing Workers
-
-(Consumer Group)
-
-      |
-
-      +-------------------+
-
-      |                   |
-
-      v                   v
-
-processed-events     failed-events
-
-      |
-
-      v
-
-Aggregator
-
-      |
-
-      v
-
-JSONL Storage
-
-      |
-
-      v
-
-Analytics Dashboard
-
-(Planned)
-
+              Event Producer
+                    |
+                    v
+              Apache Kafka
+           application-logs
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+       Worker 1  Worker 2  Remote Worker
+          |         |         |
+          +---------+---------+
+                    |
+           +--------+--------+
+           |                 |
+           v                 v
+     processed-events   failed-events
+           |                 |
+           v                 v
+       Aggregator       Replay Tool
+           |
+           v
+       PostgreSQL
+           |
+           v
+     Streamlit Dashboard
 ```
 
-## Development and Deployment Architecture
+Additional components include worker heartbeat monitoring, process management, Kafka consumer-group monitoring, and performance benchmarking.
 
-Development and initial testing are performed on a Windows laptop.
+## 3. Key Features
 
-The multi-machine deployment uses two physical Windows computers connected through Tailscale.
+- **Real-Time Event Production:** Generates application events at configurable rates and volumes.
+- **Kafka-Based Messaging:** Uses Apache Kafka with four partitions for the main application event topic.
+- **Parallel Processing:** Multiple consumer worker processes handle events independently.
+- **Multi-Machine Deployment:** Supports workers running on separate physical laptops through Tailscale networking.
+- **Event Validation:** Separates successfully processed events from invalid or failed events.
+- **PostgreSQL Storage:** Stores processed events, worker statistics, and experiment results.
+- **Duplicate Protection:** Uses unique event identifiers and database conflict handling to prevent duplicate records.
+- **Fault Tolerance:** Includes failure experiments, recovery verification, and failed-event replay.
+- **Monitoring:** Collects worker heartbeats and monitors consumer-group status.
+- **Process Management:** Includes a local process controller for managing system components.
+- **Analytics Dashboard:** Provides a Streamlit interface for viewing analytics.
+- **Performance Benchmarking:** Measures throughput, execution time, speedup, and parallel efficiency across worker configurations.
+- **Thread Concurrency Analysis:** Includes a separate multithreaded access-log analyzer and race-condition demonstration.
 
-**Main Computer:**
+## 4. Technologies Used
 
-- Apache Kafka broker
+| Technology | Purpose |
+|---|---|
+| Python | Main programming language |
+| Apache Kafka 4.3.1 | Distributed event messaging |
+| PostgreSQL 17 | Persistent data storage |
+| Streamlit | Analytics dashboard |
+| Docker | Container management |
+| Tailscale | Secure multi-machine networking |
+| confluent-kafka | Kafka integration |
+| psycopg | PostgreSQL connectivity |
+| psutil | System and process monitoring |
+| pytest | Automated testing |
+| PowerShell | Windows deployment and management |
 
-- Event producer
-
-- Local processing workers
-
-- Aggregator
-
-- Project management and monitoring
-
-**Remote Computer:**
-
-- Remote Kafka-connected processing worker
-
-- Independent event consumption and processing
-
-The objective is to demonstrate distributed event processing across separate physical machines rather than relying only on multiple local processes.
-
-## Reliability and Processing
-
-- Kafka topics use partitions to support parallel consumption.
-
-- Workers operate within Kafka consumer groups.
-
-- Invalid events are routed to a separate `failed-events` topic.
-
-- Workers publish processed messages before committing input offsets.
-
-- Processing follows an at-least-once delivery approach.
-
-- The aggregator commits consumed offsets after successful sink operations.
-
-- Consumer-group status and partition lag can be monitored.
-
-## Kafka Topics
+## 5. Kafka Topics
 
 | Topic | Partitions | Purpose |
-
 |---|---:|---|
+| application-logs | 4 | Incoming application events |
+| processed-events | 4 | Successfully processed events |
+| failed-events | 1 | Invalid or failed events |
+| worker-heartbeats | 1 | Worker health information |
 
-| `application-logs` | 4 | Incoming application events |
+The main consumer group is `log-processing-group`.
 
-| `processed-events` | 4 | Successfully processed events |
+With four partitions, a maximum of four consumers can actively own partitions in this consumer group at one time.
 
-| `failed-events` | 1 | Invalid or failed events |
+## 6. Database Design
 
-| `worker-heartbeats` | 1 | Worker heartbeat messages |
+The PostgreSQL database is named `log_analytics`.
 
+It includes three main tables:
 
-## Project Status
-
-- [x] Stage 1: Environment and project setup
-
-- [x] Stage 2: Kafka broker, topics, and connectivity tests
-
-- [x] Stage 3: Event schema and real-time event producer
-
-- [x] Stage 4: Processing workers, event validation, and failure handling
-
-- [x] Stage 5A: Multiple local workers and Kafka partition assignment
-
-- [x] Stage 5B: Multi-machine worker deployment
-
-- [x] Stage 6: Aggregator, live statistics, and JSONL sink
-
-- [x] Stage 7A: PostgreSQL storage and database integration
-
-- [x] Stage 7B: Worker heartbeat monitoring and health tracking
-
-- [x] Stage 8A: Local process controller and lifecycle management
-
-- [x] Stage 8B: Real-time analytics dashboard and monitoring interface
-
-- [ ] Stage 9: Performance evaluation, experiments, and final documentation
-
-
----
-
-## Stage 5B: Multi-Machine Worker Deployment
-
-Successfully deployed and tested distributed Kafka consumers across two physical Windows laptops using Tailscale for secure network connectivity.
-
-### Deployment Configuration
-
-| Component | Configuration |
-
+| Table | Purpose |
 |---|---|
+| processed_events | Stores processed event records |
+| worker_stats | Stores worker-related statistics |
+| experiment_results | Stores performance experiment results |
 
-| Kafka broker | Main laptop |
+The aggregator supports JSONL, PostgreSQL, and no-storage sink modes.
 
-| Kafka version | Apache Kafka 4.3.1 |
+## 7. Distributed Deployment
 
-| Network connectivity | Tailscale |
+The system supports deployment across two physical Windows laptops.
 
-| Physical machines | 2 |
+The main laptop hosts Kafka, PostgreSQL, the aggregator, monitoring components, and the dashboard. Additional worker processes can run on a second laptop.
 
-| Main laptop workers | 2 |
+Tailscale provides network connectivity between the machines, allowing remote workers to connect to the Kafka broker.
 
-| Remote laptop workers | 1 |
+See [Multi-Laptop Deployment Guide](docs/multi-laptop.md).
 
-| Consumer group | `log-processing-group` |
+## 8. Fault Tolerance and Recovery
 
-| Input topic | `application-logs` |
+The project includes experiments for examining system behavior under different failure conditions.
 
-| Number of partitions | 4 |
+Implemented capabilities include:
 
-### Test Results
+- Failed-event identification and storage.
+- Worker failure and recovery testing.
+- Event replay through a dedicated replay utility.
+- Replay tracking to prevent repeated delivery of already replayed records.
+- Database duplicate protection.
+- Recovery and experiment verification.
 
-A test workload of 1,000 application events was generated at approximately 50 events per second.
+See the project documentation and demo guide for the available experiments.
 
-| Metric | Result |
+## 9. Performance Benchmarking
 
-|---|---:|
+A worker-scaling experiment was conducted using 10,000 events per run, with three repetitions for each worker configuration.
 
-| Events generated | 1,000 |
+This produced 12 benchmark runs.
 
-| Events delivered | 1,000 |
+### Average results
 
-| Events processed | 1,000 |
+| Workers | Avg. Wall Time (s) | Avg. Throughput (events/s) | Speedup | Efficiency |
+|---:|---:|---:|---:|---:|
+| 1 | 14.383 | 662.86 | 1.00x | 100% |
+| 2 | 11.607 | 821.58 | 1.24x | 62.0% |
+| 3 | 10.300 | 923.54 | 1.39x | 46.5% |
+| 4 | 8.085 | 1176.56 | 1.77x | 44.4% |
 
-| Delivery failures | 0 |
+The four-worker configuration achieved the highest average wall-clock throughput, approximately 77.4% higher than the one-worker configuration.
 
-| Processing failures | 0 |
+The experiment also demonstrates that adding workers does not produce perfectly linear speedup. Coordination overhead and shared system resources affect parallel efficiency.
 
-| Publish errors | 0 |
+Detailed results, CSV files, JSON data, and graphs are available in [Benchmark Results](docs/benchmark-results.md) and the [Benchmark Evidence Folder](docs/benchmark/).
 
-| Final consumer lag | 0 |
+## 10. Multithreaded Access-Log Analyzer
 
-| Consumer group state | STABLE |
+The project also contains a separate concurrency-focused access-log analyzer.
 
-### Worker Distribution
+It compares:
 
-| Worker | Machine | Events Processed |
+- Serial processing.
+- Multithreaded processing with private counters.
+- Multithreaded processing with shared counters and synchronization.
 
-|---|---|---:|
+The analyzer demonstrates concurrency behavior, shared-state synchronization, and race-condition prevention.
 
-| worker-1 | Main laptop | 253 |
+See [Thread Analyzer Documentation](docs/PROJECT6_THREAD_ANALYZER.md).
 
-| worker-2 | Main laptop | 252 |
+## 11. Project Documentation
 
-| remote-worker-1 | Remote laptop | 495 |
+| Document | Description |
+|---|---|
+| [Architecture](docs/architecture.md) | System architecture and component relationships |
+| [Multi-Laptop Guide](docs/multi-laptop.md) | Distributed deployment instructions |
+| [Demo Guide](docs/demo.md) | Demonstration workflow and commands |
+| [Benchmark Results](docs/benchmark-results.md) | Benchmark methodology and analysis |
+| [Thread Analyzer](docs/PROJECT6_THREAD_ANALYZER.md) | Multithreaded analyzer documentation |
 
-| **Total** | **2 laptops** | **1,000** |
+## 12. Requirements
 
-### Kafka Partition Assignment
+- Windows 11 or a compatible operating system.
+- Python 3.12 recommended for the current project environment.
+- Docker Desktop with WSL2 support.
+- Apache Kafka through the provided Docker configuration.
+- PostgreSQL through the provided Docker configuration.
+- Tailscale for multi-machine deployment.
+- Python virtual environment.
 
-The final consumer-group assignment was:
+## 13. Setup
 
-- `remote-worker-1`: partitions 0 and 1
+### Prerequisites
 
-- `worker-1`: partition 2
+- Windows 11 or a compatible operating system.
+- Python 3.12.
+- Docker Desktop with WSL2.
+- Tailscale (required for multi-machine deployment).
 
-- `worker-2`: partition 3
+### 1. Clone the repository
 
-All four partitions were assigned without overlap.
-
-The final consumer-group verification reported:
-
-```text
-
-Group log-processing-group | state STABLE | members 3 | total lag 0
-
-remote-worker-1 partitions: 0, 1
-
-worker-1       partitions: 2
-
-worker-2       partitions: 3
-
-lag per partition: 0:0  1:0  2:0  3:0
-
+```powershell
+git clone https://github.com/Tayyaba-Shaheen/Distributed-Log-Analytics.git
+cd Distributed-Log-Analytics
 ```
 
-### Network and Reliability Notes
+### 2. Create a virtual environment
 
-- Kafka's external listener was bound to the main laptop's Tailscale IP.
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-- Inter-machine traffic was protected by Tailscale's encrypted tunnel.
+### 3. Install dependencies
 
-- Kafka used PLAINTEXT at the application protocol level.
+```powershell
+pip install -r requirements.txt
+```
 
-- The deployment uses a single Kafka broker and does not provide broker high availability.
+### 4. Configure environment variables
 
-- The experiment demonstrates multi-machine event processing, not a controlled hardware performance comparison.
+```powershell
+Copy-Item .env.example .env
+```
 
-- The local workers used `cpu_work=2000`, while the remote worker used `cpu_work=0`; therefore, worker processing counts should not be interpreted as a hardware performance benchmark.
+Edit `.env` and configure:
 
----
+- `KAFKA_TAILSCALE_IP`: Your main laptop's Tailscale IP address.
+- `POSTGRES_PASSWORD`: A strong PostgreSQL password.
 
-## Stage 7A: PostgreSQL Persistent Storage
+Keep `.env` private. Never commit it to Git.
 
-Integrated PostgreSQL as a persistent storage backend for processed events and analytics data.
+### 5. Start infrastructure services
 
-### Implementation
+```powershell
+docker compose up -d
+docker compose ps
+```
 
-- Added PostgreSQL 17 as a Docker Compose service.
-- Created database tables for processed events, worker statistics, and experiment results.
-- Implemented a PostgreSQL sink using Psycopg connection pooling.
-- Added batched database writes to improve storage efficiency.
-- Implemented duplicate-event protection using event IDs and conflict handling.
-- Added database error handling and retry support for transient failures.
-- Preserved the existing JSONL and null sink options.
+Verify that Kafka and PostgreSQL report healthy status.
 
-### Verification
+### 6. Initialize Kafka topics and database
 
-- Verified PostgreSQL connectivity and database initialization.
-- Tested successful event storage.
-- Tested duplicate-event protection, including repeated events within a batch.
-- Tested database error handling and sink reliability.
+```powershell
+python -m scripts.create_topics
+python -m scripts.init_db
+```
 
-## Stage 7B: Worker Heartbeat Monitoring
+### 7. Start the application
 
-Implemented worker health monitoring using Kafka heartbeats and PostgreSQL persistence.
+Follow the [Demonstration Guide](docs/demo.md) for commands to start the heartbeat collector, aggregator, workers, event generator, and dashboard.
 
-### Architecture
+For remote workers, configure Tailscale connectivity using the [Multi-Laptop Deployment Guide](docs/multi-laptop.md).
 
-1. Each processing worker publishes a heartbeat to the `worker-heartbeats` Kafka topic every five seconds.
-2. Heartbeats contain worker identity, host information, process ID, assigned partitions, processing statistics, CPU usage, and memory usage.
-3. An independent heartbeat collector consumes these messages.
-4. The collector stores heartbeat history in PostgreSQL's `worker_stats` table.
-5. Worker health is classified using heartbeat status and age.
+## 14. Testing
 
-### Worker Health States
+The project uses pytest for automated testing.
 
-| Status | Condition |
-|---|---|
-| Online | Recent heartbeat received within 15 seconds |
-| Offline | Heartbeat missing or older than 15 seconds |
-| Stopped | Worker publishes a graceful shutdown heartbeat |
+The latest recorded full test-suite result was:
 
-### Reliability and Monitoring
+**211 passed, 2 skipped**
 
-- Added CPU and process memory monitoring using `psutil`.
-- Tracked assigned Kafka partitions and processing statistics.
-- Added validation for malformed heartbeat messages and invalid numeric values.
-- Kept heartbeat collection independent of the main event-processing pipeline.
-- Added automatic cleanup of heartbeat history older than 24 hours.
-- Used Kafka auto-commit for heartbeat telemetry, keeping it separate from the main event pipeline's commit-after-write reliability mechanism.
+The two skipped tests were Kafka integration tests because the broker was not running or detected during that full-suite execution.
 
-### Verification
+Individual integration checks were also performed separately. Test results depend on the availability of the required services.
 
-- Added automated tests for heartbeat generation, parsing, validation, storage, and worker status classification.
-- Verified live heartbeat delivery through Kafka.
-- Confirmed heartbeat records were stored in PostgreSQL.
-- Verified CPU, memory, and partition information in stored records.
-- Confirmed graceful worker shutdown updates its status to `stopped`.
-- Full project test suite: 120 passed.
+## 15. Project Status
 
-## Stage 8A: Local Process Controller
+The core distributed processing system, database integration, dashboard, multi-machine deployment, fault-tolerance utilities, thread analyzer, and worker-scaling benchmark have been implemented.
 
-Implemented a centralized command-line controller for managing local pipeline processes.
+The benchmark evidence and supporting documentation are maintained in the repository.
 
-### Implementation
+## 16. Repository
 
-- Added process lifecycle management for Kafka workers, the event generator, the aggregator, and the heartbeat collector.
-- Implemented commands to start, stop, inspect, and scale local workers.
-- Added configurable worker count, batch size, and CPU workload parameters.
-- Implemented process tracking using PID, process creation time, and command-line verification.
-- Added process state monitoring, including running, exited, and finished states.
-- Stored process registry information and application logs under the runtime directory.
-- Added graceful process termination with a force-termination fallback.
-- Restricted process execution to predefined application commands rather than arbitrary shell commands.
-- Added safeguards and limits for managed workloads.
-
-### Verification
-
-- Added 15 automated controller tests.
-- Verified process startup and status reporting.
-- Successfully scaled workers from one to four and back to one.
-- Confirmed Kafka partition reassignment and stable consumer-group membership during scaling.
-- Verified unexpected worker termination detection.
-- Confirmed stale heartbeat detection and worker recovery.
-- Verified graceful shutdown of all managed processes.
-- Confirmed that no managed Python processes remained after shutdown.
-- Full project test suite: 135 passed.
-
-### Scope
-
-The controller manages processes on the local machine. Workers running on other machines are monitored through the heartbeat system; remote process control is not implemented.
-
-## Stage 8B: Real-Time Analytics Dashboard
-
-Implemented a Streamlit-based monitoring dashboard for the distributed log analytics pipeline.
-
-### Implementation
-
-- Added a browser-based dashboard with configurable automatic refresh.
-- Integrated Kafka monitoring, including broker connectivity, topic offsets, and consumer-group lag.
-- Integrated PostgreSQL monitoring for stored event counts and processing statistics.
-- Added system overview metrics for generated, processed, and failed events.
-- Added event throughput and event-type distribution visualizations.
-- Added worker monitoring using heartbeat records, including worker status, host, partitions, processing statistics, CPU, and memory.
-- Added local machine CPU and memory monitoring.
-- Implemented isolated error reporting for Kafka, PostgreSQL, and system monitoring.
-- Added read-only database connections for dashboard monitoring.
-- Added a database index to support recent-event queries.
-
-### Verification
-
-- Added 16 automated dashboard data-layer tests.
-- Confirmed successful dashboard startup and rendering.
-- Verified Kafka and PostgreSQL connectivity through the dashboard.
-- Confirmed worker heartbeat information appears in the dashboard.
-- Verified zero consumer-group lag during the live test.
-- Ran a 100-event producer test with 7 invalid events.
-- Confirmed 93 valid events were processed and persisted in PostgreSQL.
-- Full project test suite: 151 passed.
-
-## Current Limitations
-
-- The system currently uses a single Kafka broker and does not provide broker high availability.
-- Controlled performance benchmarking across different machines is pending.
-- Multi-broker fault tolerance and automatic broker recovery are not implemented.
-
-
-## Future Work
-
-- Conduct controlled performance experiments under different workloads.
-- Evaluate system throughput, processing latency, resource utilization, and scalability.
-- Document deployment, configuration, and operational procedures.
-- Explore multi-broker Kafka deployment and fault-tolerance mechanisms.
-
-## Project Objective
-
-The primary objective is to design and implement a distributed real-time event processing system using Apache Kafka. The system demonstrates message streaming, partition-based parallelism, consumer-group coordination, multi-machine worker deployment, event validation, failure handling, persistent PostgreSQL storage, worker health monitoring, and real-time aggregation.
+GitHub: [Tayyaba-Shaheen/Distributed-Log-Analytics](https://github.com/Tayyaba-Shaheen/Distributed-Log-Analytics)
